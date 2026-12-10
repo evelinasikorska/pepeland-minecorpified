@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "local.pepelandchat.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ChatScreenMixin",
+    "ChatComponentAccessor",
+    "GuiMessageMixin",
+    "TabWorldMixin",
+    "ChatDisplayMixin",
+    "ChatRestoreMixin",
+    "MentionSuggestionsMixin",
+    "TabNameMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
