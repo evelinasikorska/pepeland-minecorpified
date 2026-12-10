@@ -504,6 +504,52 @@ final class ChatChecks {
     }
 
     @Test
+    void decoratedNicknameImmediatelyAfterPublicSeparator() throws Exception {
+        var original = captured("global");
+        var senderStyle = style(original, "FixturePlayer");
+        var peerStyle = senderStyle.withInsertion("/tell FixturePeer ").withColor(0xFFAA33);
+        var badgeStyle = senderStyle.withColor(0xFF5555);
+        var figuraStyle = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("figura", "badges")))
+            .withColor(0x55AAFF).withHoverEvent(new HoverEvent.ShowText(Component.literal("Figura badge")));
+        var sprite = new PlayerSprite(ResolvableProfile.createResolved(new GameProfile(
+            UUID.fromString("00000000-0000-0000-0000-000000000100"), "FixturePeer")), true);
+        var prefix = Component.empty()
+            .append(Component.literal("[Мир: ").withColor(0x5577FF))
+            .append(Component.literal("Лобби] ").withColor(0x5577FF))
+            .append(original.getSiblings().getFirst())
+            .append(Component.literal("🐎").setStyle(badgeStyle)).append(" ")
+            .append(Component.literal("FixturePlayer").setStyle(senderStyle));
+        var separator = Component.literal(":").withColor(0xA3A3A3);
+        var parser = new PepelandParser();
+        var config = new ChatConfig();
+        config.worldMode = ChatConfig.WorldMode.TAG;
+
+        for (Component head : List.of(Component.object(sprite),
+            Component.literal("\uFFFC").withStyle(style -> style.withFont(sprite.fontDescription())))) {
+            var source = prefix.copy().append(separator).append(head).append(" ")
+                .append(Component.literal("FixturePeer").setStyle(peerStyle)).append(" ")
+                .append(Component.literal("ᚸ").setStyle(figuraStyle))
+                .append(Component.literal(" Exactly)").withColor(0xFFFFFF));
+            var parsed = parser.parse(source);
+            check(parsed != null && parsed.message().channel() == Channel.GLOBAL && "lobby".equals(parsed.message().worldId()),
+                "A portrait immediately after the colon starts the body of a global message");
+            check(parsed.message().sender().username().equals("FixturePlayer"), "Use the sender before the colon");
+            var result = new ChatFormatter().formatPublicChat(parsed, config);
+            check(result.getString().equals("[Лобби]FixturePlayer 🐎 ➠ " + head.getString() + " FixturePeer ᚸ Exactly)"),
+                "Render the Lobby channel layout");
+            check(rgb(result, "➠") == 0xFFAA00 && rgb(result, " Exactly)") == 0xFFAA00, "Apply the global channel color");
+            check(style(result, "\uFFFC").getFont().equals(sprite.fontDescription()), "Draw the mentioned player's portrait in the body");
+            check(style(result, "FixturePeer").equals(peerStyle), "Keep the mentioned player's color and actions");
+            check(style(result, "🐎").equals(badgeStyle) && style(result, "ᚸ").equals(figuraStyle), "Keep both badges and their styles");
+            check(style(result, "F").getClickEvent().equals(senderStyle.getClickEvent())
+                && style(result, "F").getInsertion().equals(senderStyle.getInsertion()), "Keep the sender's actions");
+        }
+
+        check(parser.parse(prefix.copy().append(separator).append("\uFFFC FixturePeer")) == null,
+            "A literal placeholder without a portrait font cannot replace the separator space");
+    }
+
+    @Test
     void serverWorldsAndEmbeddedEmote() throws Exception {
         var parser = new PepelandParser();
         var formatter = new ChatFormatter();

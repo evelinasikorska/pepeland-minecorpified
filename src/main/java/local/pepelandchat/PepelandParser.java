@@ -116,9 +116,8 @@ final class PepelandParser {
 
         var body = new ArrayList<BodyPart>();
         Span first = spans.get(separator);
-        String tail = first.text().substring(2);
-        if (!tail.isEmpty()) {
-            body.add(new BodyPart(Component.literal(tail).setStyle(first.style()), false));
+        if (first.text().length() > 2) {
+            body.add(new BodyPart(slice(first, 2, first.text().length()), false));
         }
         for (int i = separator + 1; i < spans.size(); i++) {
             Span span = spans.get(i);
@@ -265,8 +264,12 @@ final class PepelandParser {
         for (int i = 0; i < spans.size(); i++) {
             Span span = spans.get(i);
             Style style = span.style();
-            if (span.text() != null && span.text().startsWith(": ") && plainStyle(style)
-                && style.getColor() != null && style.getColor().getValue() == 0xA3A3A3) {
+            String text = span.text();
+            if (text == null || !plainStyle(style) || style.getColor() == null || style.getColor().getValue() != 0xA3A3A3) {
+                continue;
+            }
+            // An inline player portrait can start the message body immediately after the colon.
+            if (text.startsWith(": ") || text.equals(":") && i + 1 < spans.size() && spans.get(i + 1).isHead()) {
                 return i;
             }
         }
