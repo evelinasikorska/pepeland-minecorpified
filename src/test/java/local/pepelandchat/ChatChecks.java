@@ -53,11 +53,13 @@ final class ChatChecks {
 
     @Test
     void serverScope() {
-        for (String address : List.of("play.pepeland.net", "alt.pepeland.net", "alt2.pepeland.net", "ALT2.PEPELAND.NET:25565")) {
+        for (String address : List.of("play.pepeland.net", "alt.pepeland.net", "alt2.pepeland.net", "ALT2.PEPELAND.NET:25565",
+            "rescue.pepeland.net", "RESCUE.PEPELAND.NET:25566", "alt3.pepeland.net", "eu-1.play.pepeland.net.")) {
             check(ChatClient.isPepelandAddress(address), "PepeLand address: " + address);
         }
-        for (String address : List.of("", "pepeland.net", "alt3.pepeland.net", "play.pepeland.net.example.org",
-            "example.org", "127.0.0.1", "play.pepeland.net:bad")) {
+        for (String address : List.of("", "pepeland.net", ".pepeland.net", "play.pepeland.net.example.org",
+            "fakepepeland.net", "play.fakepepeland.net", "play..pepeland.net", "bad host.pepeland.net",
+            "example.org", "127.0.0.1", "play.pepeland.net:bad", "rescue.pepeland.net:65536")) {
             check(!ChatClient.isPepelandAddress(address), "Out-of-scope address: " + address);
         }
         check(!ChatClient.isPepelandAddress(null), "No server address");
@@ -157,7 +159,7 @@ final class ChatChecks {
     @Test
     void restoredChatKeepsPepeLandScopeWithoutPlayer() {
         check(!ChatClient.formattingScope(() -> false), "Inactive without a connection");
-        ChatClient.withChatRestoreScope("play.pepeland.net", () -> {
+        ChatClient.withChatRestoreScope("rescue.pepeland.net:25565", () -> {
             check(ChatClient.formattingScope(() -> false), "Reconfiguration formats history before the player exists");
             ChatClient.withChatRestoreScope("example.org", () ->
                 check(!ChatClient.formattingScope(() -> true), "An unrelated restore cannot inherit the old player connection"));

@@ -1,5 +1,6 @@
 package local.pepelandchat;
 
+import com.google.common.net.InternetDomainName;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.context.StringRange;
 import com.mojang.brigadier.suggestion.Suggestion;
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.TreeSet;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
@@ -35,7 +35,6 @@ import java.util.function.BooleanSupplier;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 public final class ChatClient implements ClientModInitializer {
-    private static final Set<String> PEPELAND_HOSTS = Set.of("play.pepeland.net", "alt.pepeland.net", "alt2.pepeland.net");
     private static final PepelandParser PARSER = new PepelandParser();
     private static final ChatFormatter FORMATTER = new ChatFormatter();
     private static final boolean PPL_MINI_LOADED = FabricLoader.getInstance().isModLoaded("pplmini");
@@ -92,7 +91,10 @@ public final class ChatClient implements ClientModInitializer {
             return false;
         }
         String host = ServerAddress.parseString(address).getHost().toLowerCase(Locale.ROOT);
-        return PEPELAND_HOSTS.contains(host);
+        if (host.endsWith(".")) {
+            host = host.substring(0, host.length() - 1);
+        }
+        return host.endsWith(".pepeland.net") && InternetDomainName.isValid(host);
     }
 
     public static boolean aliasEnabled() {

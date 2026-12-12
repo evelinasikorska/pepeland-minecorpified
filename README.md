@@ -8,6 +8,8 @@ Bring MineCorp-style chat to the PepeLand Minecraft server with a client-side Fa
 
 Use Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1 or later, and Fabric API for 26.3. Put the JAR in your client’s `mods` folder. Remove any older Pepeland Chat Customizer JAR before starting the game. Existing settings carry over.
 
+Chat features activate on any `*.pepeland.net` subdomain, including `play.pepeland.net`, `alt2.pepeland.net`, and `rescue.pepeland.net`.
+
 With Mod Menu 21.0.0 or later, open **Mod Menu → Pepeland Minecorpified → Settings**. On PepeLand, you can also use `/pplchat`.
 
 ## Features
