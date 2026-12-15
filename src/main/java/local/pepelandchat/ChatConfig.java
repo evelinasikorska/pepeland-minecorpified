@@ -86,7 +86,7 @@ final class ChatConfig {
     WorldMode worldMode = WorldMode.ICON;
     Palette palette = Palette.CLASSIC;
     NickMode nickMode = NickMode.RANK;
-    List<String> presenceExceptions = List.of("pwgood");
+    List<String> presenceExceptions = List.of("pwgoood");
     Map<String, Rank> ranks = new LinkedHashMap<>(Map.of(
         "admin", new Rank("Admin", "Ⓐ"), "moder", new Rank("Moder", "Ⓜ"),
         "creative", new Rank("Creative", "Ⓒ"), "vip", new Rank("VIP", "Ⓥ"),
@@ -95,7 +95,7 @@ final class ChatConfig {
         "operator", new Rank("Operator", "Ⓞ")
     ));
     Map<String, String> playerRanks = new LinkedHashMap<>(Map.of(
-        "pwgood", "operator", "pooshka", "judge", "gwinsen", "judge",
+        "pwgoood", "operator", "pooshka", "judge", "gwinsen", "judge",
         "rilaveon", "judge", "dremoavnd", "judge"
     ));
     Map<String, String> rankPrefixColors = new LinkedHashMap<>();
@@ -128,6 +128,14 @@ final class ChatConfig {
         try (var reader = Files.newBufferedReader(path)) {
             ChatConfig config = JSON.fromJson(reader, ChatConfig.class);
             config.worlds.putIfAbsent("lobby", LOBBY);
+            // Correct the old defaults without overwriting an explicit rank or a custom exception list.
+            if ("operator".equals(config.playerRanks.get("pwgood")) && !config.playerRanks.containsKey("pwgoood")) {
+                config.playerRanks.remove("pwgood");
+                config.playerRanks.put("pwgoood", "operator");
+            }
+            if (config.presenceExceptions.equals(List.of("pwgood"))) {
+                config.presenceExceptions = List.of("pwgoood");
+            }
             config.validate();
             return config;
         } catch (IOException | RuntimeException error) {

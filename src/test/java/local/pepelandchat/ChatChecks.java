@@ -18,11 +18,13 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import javax.imageio.ImageIO;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -133,6 +135,39 @@ final class ChatChecks {
             "A clickable bare nickname uses the local gradient");
         check(rgb(splitRendered, "Alice") == 0xFFAA00 && style(splitRendered, "Alice").getClickEvent().equals(link),
             "Keep URL links and their colors");
+    }
+
+    @Test
+    void operatorInTab(@TempDir Path folder) throws Exception {
+        var path = folder.resolve("config.json");
+        Files.writeString(path, """
+            {"playerRanks":{"pwgood":"operator","rilaveon":"judge","gwinsen":"judge"},
+             "presenceExceptions":["pwgood"]}
+            """);
+        var row = Component.literal("∞ ♜ ").append(Component.literal("PWG").withColor(0xFFAA00))
+            .append(Component.literal("oood").withColor(0xFFFFFF));
+        for (var config : List.of(new ChatConfig(), ChatConfig.load(path))) {
+            for (var profile : List.of("PWGoood", "|slot_11")) {
+                var formatted = TabNames.format(row, profile, config);
+                check(formatted.getString().equals("∞ ♜ ⓄPWGoood") && rgb(formatted, "Ⓞ") == 0xFFAA00,
+                    "Operator prefix after both badges");
+            }
+            for (var judge : List.of("rilaveon", "Gwinsen")) {
+                check(TabNames.format(Component.literal(judge), judge, config).getString().equals("Ⓙ" + judge),
+                    "Keep judge prefixes");
+            }
+            check(!config.playerRanks.containsKey("pwgood"), "Do not rank a different account");
+            check(config.presenceExceptions.contains("pwgoood"), "Use the same account for the default join exception");
+            config.rankLetters = false;
+            check(TabNames.format(row, "PWGoood", config).getString().equals(row.getString()), "Respect hidden ranks");
+        }
+
+        Files.writeString(path, """
+            {"playerRanks":{"pwgood":"operator","pwgoood":"vip"},"presenceExceptions":["fixture"]}
+            """);
+        var custom = ChatConfig.load(path);
+        check("vip".equals(custom.playerRanks.get("pwgoood")) && custom.presenceExceptions.equals(List.of("fixture")),
+            "Keep explicit settings");
     }
 
     @Test
@@ -360,11 +395,11 @@ final class ChatChecks {
         var join = PresenceNotice.parse(Component.literal("[+] \uFFFCOrdinaryPlayer"));
         var leave = PresenceNotice.parse(Component.literal("[-]\uFFFC OrdinaryPlayer △"));
         var friend = PresenceNotice.parse(Component.literal("[Друзья] Friend зашёл на PepeLand."));
-        var operator = PresenceNotice.parse(Component.literal("[+] PWGood"));
+        var operator = PresenceNotice.parse(Component.literal("[+] PWGoood"));
         check(join.kind() == Kind.JOIN && leave.kind() == Kind.QUIT, "Recognize ordinary notices with heads and suffixes");
         check(!join.visible(config) && !leave.visible(config), "Hide ordinary join and quit by default");
         check(friend.visible(config) && operator.visible(config), "Keep friends and exception");
-        check(!PresenceNotice.parse(Component.literal("[-] PWGood")).visible(config), "The exception is for joins only");
+        check(!PresenceNotice.parse(Component.literal("[-] PWGoood")).visible(config), "The exception is for joins only");
         config.showJoin = true;
         config.showFriends = false;
         check(join.visible(config) && !leave.visible(config) && !friend.visible(config), "Independent filters");
@@ -383,7 +418,7 @@ final class ChatChecks {
         check(!ChatClient.visibleServerMessage(displayed, config), "Recognize the observed glyph sequence");
         check(!ChatClient.visibleServerMessage(Component.literal("[+] OrdinaryPlayer △ 🛡"), config),
             "Keep supporting spaced badges");
-        check(ChatClient.visibleServerMessage(Component.literal("[+] PWGood △🛡"), config), "Exception still works with badges");
+        check(ChatClient.visibleServerMessage(Component.literal("[+] PWGoood △🛡"), config), "Exception still works with badges");
         check(ChatClient.visibleServerMessage(Component.literal("[Друзья] Friend зашёл на PepeLand."), config), "Friends remain visible");
         check(ChatClient.visibleServerMessage(Component.literal("FixturePlayer: [-] FixturePlayer △🛡"), config), "Ordinary chat remains visible");
         check(ChatClient.visibleServerMessage(Component.literal("[+] FixturePlayer a"), config), "Do not hide text suffixes");
@@ -705,7 +740,7 @@ final class ChatChecks {
         var formatter = new ChatFormatter();
         var click = new ClickEvent.SuggestCommand("/msg FixturePlayer ");
         var nickHover = new HoverEvent.ShowText(Component.literal("server tooltip").withColor(0x876543));
-        var nick = Component.literal("PWGood").withStyle(style -> style.withClickEvent(click).withHoverEvent(nickHover));
+        var nick = Component.literal("PWGoood").withStyle(style -> style.withClickEvent(click).withHoverEvent(nickHover));
         var serverBadge = Component.literal("\uF830").withColor(0x00FF00);
         var officialBadge = Component.literal("\uF831").withColor(0x00FF01);
         var figuraFont = new FontDescription.Resource(Identifier.fromNamespaceAndPath("figura", "badge"));
@@ -715,13 +750,13 @@ final class ChatChecks {
         var interactive = Component.literal(" link").withStyle(style -> style.withColor(0x135790).withClickEvent(click));
         var selector = Component.translatable("fixture.component", Component.literal("arg"));
         var original = Component.literal("fixture original").append(nick).append(serverBadge).append(emote);
-        var player = new Identity("PWGood", UUID.randomUUID());
+        var player = new Identity("PWGoood", UUID.randomUUID());
         var model = new ChatMessage(original, Channel.GLOBAL, Kind.PLAYER, "build1", null, player, null,
             new Name(player, nick, PaintStatus.NONE, true), List.of(serverBadge, officialBadge), List.of(figuraBadge),
             List.of(new BodyPart(Component.literal("hello "), true), new BodyPart(emote, true),
                 new BodyPart(interactive, true), new BodyPart(selector, false)));
         var icon = formatter.format(model, config);
-        check(icon.getString().startsWith("\uE001 ⓄPWGood \uF830 \uF831 \uE330 ➠ hello \uF804 link"), "Global layout");
+        check(icon.getString().startsWith("\uE001 ⓄPWGoood \uF830 \uF831 \uE330 ➠ hello \uF804 link"), "Global layout");
         check(style(icon, "\uE001").getFont().equals(new FontDescription.Resource(
             Identifier.fromNamespaceAndPath("pepeland_chat_customizer", "worlds"))), "World font namespace");
         check(style(icon, "\uE001").getHoverEvent() instanceof HoverEvent.ShowText tooltip
@@ -733,14 +768,14 @@ final class ChatChecks {
         check(icon.getSiblings().getLast().getSiblings().getLast() == selector, "Special component identity");
         check(style(icon, "W").getClickEvent().equals(click), "Inherited nickname click");
         check(style(icon, "W").getHoverEvent() instanceof HoverEvent.ShowText tooltip
-            && tooltip.value().getString().contains("server tooltip\nНик: PWGood"), "Combined server hover");
+            && tooltip.value().getString().contains("server tooltip\nНик: PWGoood"), "Combined server hover");
         check(nick.getStyle().getHoverEvent() == nickHover && nick.getStyle().getColor() == null, "Original nick untouched");
         check(model.sender().uuid().equals(player.uuid()), "Original sender metadata");
 
         config.worldMode = ChatConfig.WorldMode.TAG;
         var local = formatter.format(new ChatMessage(original, Channel.LOCAL, Kind.PLAYER, "build1", null, player, null,
             model.name(), List.of(), List.of(), List.of(new BodyPart(Component.literal("local"), true))), config);
-        check(local.getString().equals("[МП1]ⓄPWGood ➠ local"), "Tag spacing");
+        check(local.getString().equals("[МП1]ⓄPWGoood ➠ local"), "Tag spacing");
         check(rgb(local, "[") == 0xFFFFFF && rgb(local, "МП1") == 0xFFFF55, "Tag colors");
         check(rgb(local, "➠") == 0xFFFFFF && rgb(local, "local") == 0xFFFFFF, "Local color");
         int index = 0;
@@ -752,19 +787,19 @@ final class ChatChecks {
             check(style(formatter.format(variant, config), Character.toString(0xE001 + index)).getColor().getValue()
                 == ChatConfig.rgb(world.color()), "Icon color: " + id);
             config.worldMode = ChatConfig.WorldMode.TAG;
-            check(formatter.format(variant, config).getString().startsWith("[" + world.tag() + "]ⓄPWGood"), "World tag: " + id);
+            check(formatter.format(variant, config).getString().startsWith("[" + world.tag() + "]ⓄPWGoood"), "World tag: " + id);
             index++;
         }
         for (Kind kind : List.of(Kind.PRIVATE_IN, Kind.PRIVATE_OUT)) {
             var pm = new ChatMessage(original, Channel.PRIVATE, kind, null, null, player, player,
                 model.name(), List.of(), List.of(), List.of(new BodyPart(Component.literal("pm"), true)));
             var value = formatter.format(pm, config);
-            check(value.getString().equals((kind == Kind.PRIVATE_IN ? "[ЛС] " : "[ЛС] Я → ") + "ⓄPWGood ➠ pm"), "Private direction");
+            check(value.getString().equals((kind == Kind.PRIVATE_IN ? "[ЛС] " : "[ЛС] Я → ") + "ⓄPWGoood ➠ pm"), "Private direction");
             check(rgb(value, "pm") == 0xFF55FF && rgb(value, "➠") == 0xFF55FF, "Private color");
         }
         var unknownWorld = new ChatMessage(original, Channel.LOCAL, Kind.PLAYER, "unknown", Component.literal("[Неизвестный мир]"),
             player, null, model.name(), List.of(), List.of(), model.body());
-        check(formatter.format(unknownWorld, config).getString().startsWith("[Неизвестный мир] ⓄPWGood"), "Unknown world preserved");
+        check(formatter.format(unknownWorld, config).getString().startsWith("[Неизвестный мир] ⓄPWGoood"), "Unknown world preserved");
         config.formatChat = false;
         check(formatter.format(model, config) == original, "Master switch returns original");
         config.formatChat = true;
@@ -777,18 +812,18 @@ final class ChatChecks {
         var config = new ChatConfig();
         var formatter = new ChatFormatter();
         var hover = new HoverEvent.ShowEntity(new HoverEvent.EntityTooltipInfo(EntityTypes.PLAYER, UUID.randomUUID(), Optional.empty()));
-        var name = Component.literal("P").withColor(0x112233).append(Component.literal("WGood").withColor(0x334455))
+        var name = Component.literal("P").withColor(0x112233).append(Component.literal("WGoood").withColor(0x334455))
             .withStyle(style -> style.withHoverEvent(hover));
-        var model = line("PWGood", name, PaintStatus.SERVER, true);
+        var model = line("PWGoood", name, PaintStatus.SERVER, true);
         config.palette = ChatConfig.Palette.CREATIVE;
         var rank = formatter.format(model, config);
         check(rgb(rank, "P") == 0x00AA00 && rgb(rank, "Ⓞ") == 0xFFAA00, "Creative Operator nickname and fixed prefix");
         check(style(rank, "P").getHoverEvent() == hover, "Non-text hover preserved");
         config.nickMode = ChatConfig.NickMode.SERVER;
         var server = formatter.format(model, config);
-        check(rgb(server, "P") == 0x112233 && rgb(server, "WGood") == 0x334455, "Paid per-span colors");
+        check(rgb(server, "P") == 0x112233 && rgb(server, "WGoood") == 0x334455, "Paid per-span colors");
         config.rankLetters = false;
-        config.playerPaints.put("pwgood", new ChatConfig.Paint(ChatConfig.ColorMode.GRADIENT, List.of("#000000", "#FFFFFF")));
+        config.playerPaints.put("pwgoood", new ChatConfig.Paint(ChatConfig.ColorMode.GRADIENT, List.of("#000000", "#FFFFFF")));
         var gradient = formatter.format(model, config);
         check(rgb(gradient, "P") == 0x000000 && !gradient.getString().contains("Ⓞ"), "Explicit paint and independent rank letter");
         check(style(gradient, "P").getHoverEvent() == hover, "Paint retains entity hover");
@@ -797,7 +832,7 @@ final class ChatChecks {
         check(ChatFormatter.colorAt(new int[]{0xABCDEF, 0x012345}, ChatConfig.ColorMode.ALTERNATING, 3, 8)
             == 0x012345, "Alternating palette");
         var display = Component.literal("Display").withColor(0x123456);
-        var figura = formatter.format(line("PWGood", display, PaintStatus.SERVER, false), config);
+        var figura = formatter.format(line("PWGoood", display, PaintStatus.SERVER, false), config);
         check(rgb(figura, "Display") == 0x123456, "Custom unpaintable name");
         var noPaint = formatter.format(line("Fixture", Component.literal("F"), PaintStatus.NONE, true), config);
         check(rgb(noPaint, "F") == 0x00AAAA, "No paint fallback");
@@ -841,7 +876,7 @@ final class ChatChecks {
         try {
             var config = new ChatConfig();
             config.globalAlias = false;
-            config.playerPaints.put("pwgood", new ChatConfig.Paint(ChatConfig.ColorMode.GRADIENT, List.of("&6", "#112233")));
+            config.playerPaints.put("pwgoood", new ChatConfig.Paint(ChatConfig.ColorMode.GRADIENT, List.of("&6", "#112233")));
             config.worlds.remove("lobby");
             config.worlds.put("build1", new ChatConfig.World("Постройки", "П", "#112233", "\uE001"));
             config.save(path);

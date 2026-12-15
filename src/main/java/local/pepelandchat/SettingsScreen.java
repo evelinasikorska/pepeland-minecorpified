@@ -107,7 +107,7 @@ final class SettingsScreen extends Screen {
             rebuildWidgets();
         });
         action("О моде", left, 148, size, () -> minecraft.gui.setScreen(new AboutScreen(this)));
-        preview.setMessage(example("PWGood", "build1"));
+        preview.setMessage(example("PWGoood", "build1"));
         status.setMessage(Component.literal("Оформление Global и Local на PepeLand."));
     }
 
@@ -127,7 +127,7 @@ final class SettingsScreen extends Screen {
                 tag.setValue(world.tag());
                 name.setValue(world.name());
                 color.setValue(world.color());
-                preview.setMessage(example("PWGood", id.getValue().strip()));
+                preview.setMessage(example("PWGoood", id.getValue().strip()));
             }
         };
         var keys = List.copyOf(draft.worlds.keySet());
@@ -476,7 +476,7 @@ final class SettingsScreen extends Screen {
         text(contentY(126)).setMessage(Component.literal("Всегда показывать вход этих игроков"));
         var exceptions = field("Ники через запятую", left, 141, size, 250);
         exceptions.setValue(String.join(", ", draft.presenceExceptions));
-        exceptions.setTooltip(Tooltip.create(Component.literal("Например, PWGood. Их входы видны даже при выключенных уведомлениях о входе.")));
+        exceptions.setTooltip(Tooltip.create(Component.literal("Например, PWGoood. Их входы видны даже при выключенных уведомлениях о входе.")));
         commitPage = () -> {
             var names = Arrays.stream(exceptions.getValue().split(",")).map(String::strip)
                 .filter(value -> !value.isEmpty()).map(ChatConfig::playerKey).distinct().toList();
